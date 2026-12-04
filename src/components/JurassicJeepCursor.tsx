@@ -80,11 +80,11 @@ export default function JurassicJeepCursor({ progress }: JurassicJeepCursorProps
               <stop offset="100%" stopColor="transparent" stopOpacity="0" />
             </linearGradient>
 
-            {/* Dégradé texte Jurassic Park */}
+            {/* Dégradé texte Jurassic Park haute lisibilité */}
             <linearGradient id="jpTextGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="45%" stopColor="#fef08a" />
-              <stop offset="100%" stopColor="#f59e0b" />
+              <stop offset="65%" stopColor="#fef9c3" />
+              <stop offset="100%" stopColor="#fde047" />
             </linearGradient>
           </defs>
 
@@ -216,45 +216,52 @@ export default function JurassicJeepCursor({ progress }: JurassicJeepCursorProps
           <rect x="58" y="52" width="48" height="2.8" rx="1.2" fill="#18181b" stroke="#3f3f46" strokeWidth="0.5" />
 
           {/* ================= GRAPHISMES OFFICIELS "JURASSIC PARK" ================= */}
-          {/* Logo circulaire T-Rex sur la porte avant */}
-          <g transform="translate(68, 38)">
-            <circle cx="5" cy="5" r="4.8" fill="#dc2626" stroke="#facc15" strokeWidth="0.8" />
-            <circle cx="5" cy="5" r="3.8" fill="#09090b" />
-            {/* T-Rex silhouette */}
+          {/* Logo circulaire T-Rex + texte centrés sur les deux portes entre les deux passages de roue (x=59.5 à x=102.8) */}
+          <g transform="translate(59.5, 38.6)">
+            <circle cx="3.5" cy="3.5" r="3.5" fill="#09090b" stroke="#facc15" strokeWidth="0.45" />
+            <circle cx="3.5" cy="3.5" r="2.8" fill="#fef9c3" />
+            {/* Silhouette T-Rex */}
             <path
-              d="M3 6.8 C3 4.5 4.5 3.3 6.4 3.3 C7.2 3.3 7.8 3.8 7.8 4.4 C7.8 4.9 7.3 5.1 6.7 5.1 C6 5.1 5.7 5.5 5.7 6 C5.7 6.6 6.6 6.6 7 6.6"
-              stroke="#facc15"
+              d="M2.2 5.0 C2.2 3.2 3.2 2.2 4.6 2.2 C5.2 2.2 5.6 2.6 5.6 3.0 C5.6 3.4 5.2 3.6 4.7 3.6 C4.1 3.6 3.9 3.9 3.9 4.3 C3.9 4.8 4.6 4.9 4.9 4.9"
+              stroke="#09090b"
               strokeWidth="0.65"
               fill="none"
               strokeLinecap="round"
             />
+            {/* Bandeau rouge central du logo */}
+            <rect x="0.9" y="3.2" width="5.2" height="0.9" rx="0.2" fill="#dc2626" opacity="0.9" />
           </g>
 
-          {/* Inscription "JURASSIC PARK" stylisée le long des portes */}
-          <g transform="translate(80, 45)">
-            {/* Ombre portée */}
+          {/* Inscription "JURASSIC PARK" centrée entre les deux roues, contour noir net derrière le remplissage clair */}
+          <g transform="translate(67.8, 44.3)">
+            {/* Ombre portée douce */}
             <text
-              x="0.6"
-              y="0.6"
+              x="0.45"
+              y="0.55"
               fill="#09090b"
-              fontSize="6.8"
-              fontFamily="Georgia, serif"
+              fillOpacity="0.85"
+              fontSize="6.4"
+              fontFamily="'Impact', 'Arial Narrow', Georgia, serif"
               fontWeight="900"
-              letterSpacing="0.2px"
+              textLength="35"
+              lengthAdjust="spacingAndGlyphs"
             >
               JURASSIC PARK
             </text>
-            {/* Texte avec contour et dégradé jaune/or */}
+            {/* Texte principal haute lisibilité */}
             <text
               x="0"
               y="0"
               fill="url(#jpTextGrad)"
               stroke="#09090b"
-              strokeWidth="0.4"
-              fontSize="6.8"
-              fontFamily="Georgia, serif"
+              strokeWidth="1.15"
+              strokeLinejoin="round"
+              style={{ paintOrder: 'stroke fill' }}
+              fontSize="6.4"
+              fontFamily="'Impact', 'Arial Narrow', Georgia, serif"
               fontWeight="900"
-              letterSpacing="0.2px"
+              textLength="35"
+              lengthAdjust="spacingAndGlyphs"
             >
               JURASSIC PARK
             </text>
