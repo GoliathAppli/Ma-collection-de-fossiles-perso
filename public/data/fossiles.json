@@ -1,5 +1,5 @@
 {
-  "lastUpdated": 1798318196796,
+  "lastUpdated": 1798318374825,
   "textTheme": "amber",
   "videoUrl1": "https://youtu.be/PTC1-Z2nE48?is=Kk0if9LU0bZiYDsc",
   "secondHomeTitle": "Bienvenue !",
@@ -1660,10 +1660,10 @@
         "posY": 0
       },
       "provenanceCoords": {
-        "lat": 46.2,
-        "lng": 2.2
+        "lat": 46.8797,
+        "lng": -110.3626
       },
-      "provenanceName": "Judith River Formation - Montana - USA",
+      "provenanceName": "Judith River Formation • Montana, Golden Vallée County • USA",
       "lifespanPeriodStart": "Crétacé",
       "lifespanPeriodEnd": "Crétacé",
       "lifespanYears": "",
@@ -1684,10 +1684,10 @@
       "dietTypes": [
         "Herbivore"
       ],
-      "provenanceVille": "Montana",
+      "provenanceVille": "Montana, Golden Vallée County",
       "provenancePays": "USA",
       "provenanceFormation": "Judith River Formation",
-      "provenanceDate": "Judith River Formation / Montana (USA)",
+      "provenanceDate": "",
       "periodeDatation": "Crétacé",
       "dateLieuAchat": "25/12/2026 \nVendeur Pro\nFossil Collection ",
       "prixAchat": "95",
@@ -2833,7 +2833,7 @@
         "posX": 0,
         "posY": 0
       },
-      "provenanceDate": "Judith River Formation / Montana (USA)",
+      "provenanceDate": "Judith River Formation • Montana, Golden Vallée County • USA",
       "dateDecouverte": "",
       "periodeDatation": "Crétacé",
       "dateLieuAchat": "25/12/2026 \nVendeur Pro\nFossil Collection ",
