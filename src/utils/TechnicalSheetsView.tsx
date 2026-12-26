@@ -22,6 +22,18 @@ import { resolveImageUrl } from './imageUrl';
 import TechnicalSheetsPrintTemplate, {
   TechnicalSheetsPrintOptions,
 } from '../components/lib/TechnicalSheetsPrintTemplate';
+import {
+  getGeographicProvenance,
+  getRawProvenanceLocation,
+  getEffectiveProvenance,
+  getRawDiscoveryDate,
+  getEffectiveDiscoveryDate,
+  isUnknownProvenance,
+  isUnknownDiscoveryDate,
+  isExplicitlyUnknownProvenance,
+  UNKNOWN_PROVENANCE_LABEL,
+  UNKNOWN_DISCOVERY_DATE_LABEL,
+} from './provenanceUtils';
 
 interface TechnicalSheetsViewProps {
   isAdmin: boolean;
@@ -32,6 +44,7 @@ interface TechnicalSheetsViewProps {
 
 interface TechnicalSheetRowComponentProps {
   row: TechnicalSheetRow;
+  matchedFossil?: Fossil;
   isEditing: boolean;
   onUpdateRow: (id: string, updatedFields: Partial<TechnicalSheetRow>) => void;
   onRemoveRow: (id: string) => void;
@@ -42,6 +55,7 @@ interface TechnicalSheetRowComponentProps {
 
 function TechnicalSheetRowComponent({
   row,
+  matchedFossil,
   isEditing,
   onUpdateRow,
   onRemoveRow,
@@ -50,7 +64,8 @@ function TechnicalSheetRowComponent({
   setExpandedCertUrl,
 }: TechnicalSheetRowComponentProps) {
   const [fossilName, setFossilName] = useState(row.fossilName || '');
-  const [provenanceDate, setProvenanceDate] = useState(row.provenanceDate || '');
+  const [provenanceDate, setProvenanceDate] = useState(getRawProvenanceLocation(matchedFossil, row, true));
+  const [dateDecouverte, setDateDecouverte] = useState(getRawDiscoveryDate(matchedFossil, row, true));
   const [periodeDatation, setPeriodeDatation] = useState(row.periodeDatation || '');
   const [dateLieuAchat, setDateLieuAchat] = useState(row.dateLieuAchat || '');
   const [prixAchat, setPrixAchat] = useState(row.prixAchat || '');
@@ -61,8 +76,12 @@ function TechnicalSheetRowComponent({
   }, [row.fossilName]);
 
   React.useEffect(() => {
-    setProvenanceDate(row.provenanceDate || '');
-  }, [row.provenanceDate]);
+    setProvenanceDate(getRawProvenanceLocation(matchedFossil, row, true));
+  }, [row.provenanceDate, matchedFossil?.provenanceFormation, matchedFossil?.provenanceVille, matchedFossil?.provenancePays, matchedFossil?.provenanceName, matchedFossil?.provenanceDate]);
+
+  React.useEffect(() => {
+    setDateDecouverte(getRawDiscoveryDate(matchedFossil, row, true));
+  }, [row.dateDecouverte, row.provenanceDate, matchedFossil?.dateDecouverte, matchedFossil?.provenanceDate]);
 
   React.useEffect(() => {
     setPeriodeDatation(row.periodeDatation || '');
@@ -144,19 +163,66 @@ function TechnicalSheetRowComponent({
         </div>
       </td>
 
-      {/* PROVENANCE AND DISCOVERY DATE */}
+      {/* PROVENANCE (LIEU - PAR DÉFAUT PROVENANCE GÉOGRAPHIQUE OU CASE PROVENANCE INCONNUE) */}
       <td className="p-3.5 font-sans">
         {isEditing ? (
-          <textarea
-            className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-slate-300 resize-none h-14"
-            placeholder="Ex: Alnif, Maroc - Mars 2018"
-            value={provenanceDate}
-            onChange={(e) => setProvenanceDate(e.target.value)}
-            onBlur={() => handleCommit('provenanceDate', provenanceDate)}
+          <div className="space-y-1.5">
+            <input
+              type="text"
+              disabled={isExplicitlyUnknownProvenance(provenanceDate)}
+              className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-300 disabled:opacity-60 disabled:italic disabled:text-slate-400 disabled:cursor-not-allowed"
+              placeholder={getGeographicProvenance(matchedFossil) || UNKNOWN_PROVENANCE_LABEL}
+              value={isExplicitlyUnknownProvenance(provenanceDate) ? UNKNOWN_PROVENANCE_LABEL : provenanceDate}
+              onChange={(e) => setProvenanceDate(e.target.value)}
+              onBlur={() => handleCommit('provenanceDate', provenanceDate)}
+            />
+            <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-amber-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isExplicitlyUnknownProvenance(provenanceDate)}
+                onChange={(e) => {
+                  const nextVal = e.target.checked
+                    ? UNKNOWN_PROVENANCE_LABEL
+                    : getGeographicProvenance(matchedFossil);
+                  setProvenanceDate(nextVal);
+                  handleCommit('provenanceDate', nextVal);
+                }}
+                className="accent-amber-500 rounded cursor-pointer"
+              />
+              <span>{UNKNOWN_PROVENANCE_LABEL}</span>
+            </label>
+          </div>
+        ) : (() => {
+          const effProv = getEffectiveProvenance(matchedFossil, row, true);
+          const isUnknown = isUnknownProvenance(effProv);
+          return (
+            <p className={isUnknown ? 'text-slate-500 italic' : 'text-slate-300'}>
+              {effProv}
+            </p>
+          );
+        })()}
+      </td>
+
+      {/* DATE DE DÉCOUVERTE (CASE SÉPARÉE) */}
+      <td className="p-3.5 font-sans">
+        {isEditing ? (
+          <input
+            type="text"
+            className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-300"
+            placeholder={UNKNOWN_DISCOVERY_DATE_LABEL}
+            value={dateDecouverte}
+            onChange={(e) => setDateDecouverte(e.target.value)}
+            onBlur={() => handleCommit('dateDecouverte', dateDecouverte)}
           />
-        ) : (
-          <p className="whitespace-pre-line text-slate-300">{provenanceDate || "—"}</p>
-        )}
+        ) : (() => {
+          const effDate = getEffectiveDiscoveryDate(matchedFossil, row, true);
+          const isUnknown = isUnknownDiscoveryDate(effDate);
+          return (
+            <p className={isUnknown ? 'text-slate-500 italic' : 'text-slate-300'}>
+              {effDate}
+            </p>
+          );
+        })()}
       </td>
 
       {/* PERIOD DATATION */}
@@ -319,6 +385,7 @@ export default function TechnicalSheetsView({
       fossilName: '',
       fossilImage: { url: '', scale: 1, posX: 0, posY: 0 },
       provenanceDate: '',
+      dateDecouverte: '',
       periodeDatation: '',
       dateLieuAchat: '',
       certificatImage: { url: '', scale: 1, posX: 0, posY: 0 },
@@ -357,9 +424,15 @@ export default function TechnicalSheetsView({
       const q = searchQuery.toLowerCase().trim();
       const matchedFossil = fossils.find((f) => f.id === sheet.id);
 
+      const effProv = getEffectiveProvenance(matchedFossil, sheet, true).toLowerCase();
+      const effDate = getEffectiveDiscoveryDate(matchedFossil, sheet, true).toLowerCase();
+
       return (
         (sheet.fossilName && sheet.fossilName.toLowerCase().includes(q)) ||
         (sheet.provenanceDate && sheet.provenanceDate.toLowerCase().includes(q)) ||
+        (sheet.dateDecouverte && sheet.dateDecouverte.toLowerCase().includes(q)) ||
+        effProv.includes(q) ||
+        effDate.includes(q) ||
         (sheet.periodeDatation && sheet.periodeDatation.toLowerCase().includes(q)) ||
         (sheet.dateLieuAchat && sheet.dateLieuAchat.toLowerCase().includes(q)) ||
         (sheet.prixAchat && sheet.prixAchat.toLowerCase().includes(q)) ||
@@ -588,7 +661,8 @@ export default function TechnicalSheetsView({
           <thead>
             <tr className="bg-slate-900/90 text-yellow-600 font-mono text-[10px] tracking-widest border-b border-slate-800 uppercase">
               <th className="p-3.5 pl-6">Nom du Fossile & Photo</th>
-              <th className="p-3.5">Provenance & Date de Découverte</th>
+              <th className="p-3.5">Provenance</th>
+              <th className="p-3.5">Date de Découverte</th>
               <th className="p-3.5">Période (Datation)</th>
               <th className="p-3.5">Date & Lieu d'Achat</th>
               <th className="p-3.5">Prix d'Achat</th>
@@ -599,7 +673,7 @@ export default function TechnicalSheetsView({
           <tbody className="divide-y divide-slate-900">
             {filteredSheets.length === 0 ? (
               <tr>
-                <td colSpan={canEdit ? 7 : 6} className="p-10 text-center text-slate-500 font-mono text-[11px]">
+                <td colSpan={canEdit ? 8 : 7} className="p-10 text-center text-slate-500 font-mono text-[11px]">
                   {safeSheets.length === 0 ? (
                     <>
                       Aucun fossile répertorié dans les fiches de suivi technique.
@@ -628,6 +702,7 @@ export default function TechnicalSheetsView({
                 <TechnicalSheetRowComponent
                   key={row.id}
                   row={row}
+                  matchedFossil={fossils.find((f) => f.id === row.id)}
                   isEditing={canEdit}
                   onUpdateRow={handleUpdateRow}
                   onRemoveRow={handleRemoveRow}
@@ -823,7 +898,7 @@ export default function TechnicalSheetsView({
                     >
                       <span className="w-8 h-5 border-2 border-current rounded-sm"></span>
                       <span>Paysage (Recommandé)</span>
-                      <span className="text-[9px] font-normal text-slate-400">Optimal pour 6 colonnes</span>
+                      <span className="text-[9px] font-normal text-slate-400">Optimal pour toutes colonnes</span>
                     </button>
 
                     <button
@@ -981,6 +1056,7 @@ export default function TechnicalSheetsView({
                         <th className="p-1 text-center w-6">N°</th>
                         <th className="p-1 text-left">Spécimen</th>
                         <th className="p-1 text-left">Provenance</th>
+                        <th className="p-1 text-left">Date déc.</th>
                         <th className="p-1 text-left">Datation</th>
                         <th className="p-1 text-left">Acquisition</th>
                         {printOptions.showPrices && <th className="p-1 text-right">Prix</th>}
@@ -988,11 +1064,14 @@ export default function TechnicalSheetsView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {sheetsToPrint.slice(0, 5).map((row, idx) => (
+                      {sheetsToPrint.slice(0, 5).map((row, idx) => {
+                        const matchedFossil = fossils.find((f) => f.id === row.id);
+                        return (
                         <tr key={row.id || idx} className="hover:bg-slate-50">
                           <td className="p-1 text-center font-mono text-slate-500">{idx + 1}</td>
                           <td className="p-1 font-bold">{row.fossilName || 'Fossile'}</td>
-                          <td className="p-1 text-slate-600 truncate max-w-[120px]">{row.provenanceDate || '—'}</td>
+                          <td className="p-1 text-slate-600 truncate max-w-[110px]">{getEffectiveProvenance(matchedFossil, row, true)}</td>
+                          <td className="p-1 text-slate-600 truncate max-w-[90px]">{getEffectiveDiscoveryDate(matchedFossil, row, true)}</td>
                           <td className="p-1 text-slate-600">{row.periodeDatation || '—'}</td>
                           <td className="p-1 text-slate-600 truncate max-w-[100px]">{row.dateLieuAchat || '—'}</td>
                           {printOptions.showPrices && (
@@ -1004,7 +1083,8 @@ export default function TechnicalSheetsView({
                             </td>
                           )}
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                   {sheetsToPrint.length > 5 && (

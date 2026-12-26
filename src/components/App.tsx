@@ -8,6 +8,13 @@ import { optimizeAllConfigImages } from "../utils/data/imageOptimizer";
 import { playDinoSound } from "../utils/data/audio";
 import { sortFossilsChronologically } from "../utils/chronology";
 import { safeLocalStorage, safeSessionStorage } from "../utils/safeStorage";
+import {
+  getRawProvenanceLocation,
+  getRawDiscoveryDate,
+  cleanLegacyProvenanceValue,
+  isExplicitlyUnknownProvenance,
+  UNKNOWN_PROVENANCE_LABEL,
+} from "../utils/provenanceUtils";
 import AdminPanel from "./AdminPanel";
 import AdminPageView from "./AdminPageView";
 import CroppedImage from "./CroppedImage";
@@ -276,7 +283,8 @@ export default function App() {
           (f.lifespanPeriodEnd ? `${f.lifespanPeriodStart} - ${f.lifespanPeriodEnd}` : f.lifespanPeriodStart) 
           : (currentSheet?.periodeDatation || ""));
 
-      const expectedProvenance = f.provenanceDate || (currentSheet?.provenanceDate || "");
+      const expectedProvenance = getRawProvenanceLocation(f, currentSheet);
+      const expectedDateDecouverte = getRawDiscoveryDate(f, currentSheet);
       const expectedDateLieuAchat = f.dateLieuAchat || (currentSheet?.dateLieuAchat || "");
       const expectedPrixAchat = f.prixAchat || (currentSheet?.prixAchat || "");
       const expectedCertificat = f.certificatImage?.url 
@@ -288,6 +296,7 @@ export default function App() {
         fossilName: f.title || "Fossile sans nom",
         fossilImage: normalizeImg(expectedImage),
         provenanceDate: expectedProvenance,
+        dateDecouverte: expectedDateDecouverte,
         periodeDatation: expectedPeriod,
         dateLieuAchat: expectedDateLieuAchat,
         prixAchat: expectedPrixAchat,
@@ -304,6 +313,7 @@ export default function App() {
         if (
           (s.fossilName || "") !== expectedSheetData.fossilName ||
           (s.provenanceDate || "") !== expectedSheetData.provenanceDate ||
+          (s.dateDecouverte || "") !== (expectedSheetData.dateDecouverte || "") ||
           (s.periodeDatation || "") !== expectedSheetData.periodeDatation ||
           (s.dateLieuAchat || "") !== expectedSheetData.dateLieuAchat ||
           (s.prixAchat || "") !== expectedSheetData.prixAchat ||
@@ -314,6 +324,7 @@ export default function App() {
             ...s,
             fossilName: expectedSheetData.fossilName,
             provenanceDate: expectedSheetData.provenanceDate,
+            dateDecouverte: expectedSheetData.dateDecouverte,
             periodeDatation: expectedSheetData.periodeDatation,
             dateLieuAchat: expectedSheetData.dateLieuAchat,
             prixAchat: expectedSheetData.prixAchat,
@@ -335,9 +346,15 @@ export default function App() {
         const f = fossils[fossilIndex];
         if (!f) continue;
 
+        const cleanSheetProv = isExplicitlyUnknownProvenance(s.provenanceDate)
+          ? UNKNOWN_PROVENANCE_LABEL
+          : cleanLegacyProvenanceValue(s.provenanceDate);
+        const cleanSheetDate = getRawDiscoveryDate(f, s, true);
+
         if (
           (f.title || "") !== s.fossilName ||
-          (f.provenanceDate || "") !== s.provenanceDate ||
+          (f.provenanceDate || "") !== (cleanSheetProv || f.provenanceDate || "") ||
+          (f.dateDecouverte || "") !== (cleanSheetDate || "") ||
           (f.periodeDatation || "") !== s.periodeDatation ||
           (f.dateLieuAchat || "") !== s.dateLieuAchat ||
           (f.prixAchat || "") !== s.prixAchat ||
@@ -347,7 +364,8 @@ export default function App() {
           fossils[fossilIndex] = {
             ...f,
             title: s.fossilName || f.title,
-            provenanceDate: s.provenanceDate || f.provenanceDate,
+            provenanceDate: cleanSheetProv || f.provenanceDate,
+            dateDecouverte: cleanSheetDate,
             periodeDatation: s.periodeDatation || f.periodeDatation,
             dateLieuAchat: s.dateLieuAchat || f.dateLieuAchat,
             prixAchat: s.prixAchat || f.prixAchat,
@@ -515,7 +533,8 @@ export default function App() {
       id: fossil.id,
       fossilName: fossil.title,
       fossilImage: (fossil.leFossileImage?.url) ? fossil.leFossileImage : (fossil.thumbnailImage?.url ? fossil.thumbnailImage : fossil.image),
-      provenanceDate: fossil.provenanceDate || "",
+      provenanceDate: getRawProvenanceLocation(fossil),
+      dateDecouverte: getRawDiscoveryDate(fossil),
       periodeDatation: fossil.periodeDatation || 
         (fossil.lifespanPeriodStart ? 
           (fossil.lifespanPeriodEnd ? `${fossil.lifespanPeriodStart} - ${fossil.lifespanPeriodEnd}` : fossil.lifespanPeriodStart) 
@@ -1256,6 +1275,7 @@ export default function App() {
                             image: f.image,
                             leFossileImage: matchedSheet.fossilImage,
                             provenanceDate: matchedSheet.provenanceDate,
+                            dateDecouverte: matchedSheet.dateDecouverte ?? f.dateDecouverte,
                             periodeDatation: matchedSheet.periodeDatation,
                             dateLieuAchat: matchedSheet.dateLieuAchat,
                             prixAchat: matchedSheet.prixAchat,

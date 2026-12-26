@@ -39,7 +39,8 @@ export interface Fossil {
   saviezVousImage: ImageSettings;
 
   // Technical sheet info (optional fields for mirroring to Technical Sheets)
-  provenanceDate?: string;
+  provenanceDate?: string; // Lieu de provenance (par défaut = provenance géographique)
+  dateDecouverte?: string; // Date de découverte séparée
   periodeDatation?: string;
   dateLieuAchat?: string;
   prixAchat?: string;
@@ -59,7 +60,8 @@ export interface TechnicalSheetRow {
   id: string;
   fossilName: string;
   fossilImage: ImageSettings;
-  provenanceDate: string;
+  provenanceDate: string; // Lieu de provenance (par défaut = provenance géographique)
+  dateDecouverte?: string; // Date de découverte séparée
   periodeDatation: string;
   dateLieuAchat: string;
   prixAchat?: string;

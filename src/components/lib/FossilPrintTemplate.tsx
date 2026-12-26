@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Fossil, ImageSettings, TechnicalSheetRow } from '../../types';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import { MR_DNA_SRC } from '../../utils/mrDnaAsset';
+import { getEffectiveProvenance, getEffectiveDiscoveryDate } from '../../utils/provenanceUtils';
 import { formatPeriodYears, formatPeriodDescription } from '../geologicPeriods';
 
 export interface FossilPrintTemplateProps {
@@ -88,12 +89,8 @@ function SingleFossilPrintPage({
   // Technical sheet fields with bidirectional fallback
   const effectivePrixAchat = (fossil.prixAchat || sheet?.prixAchat || '').trim();
   const effectiveDateLieuAchat = (fossil.dateLieuAchat || sheet?.dateLieuAchat || '').trim();
-  const provenanceParts = [fossil.provenanceFormation, fossil.provenanceVille, fossil.provenancePays].filter(Boolean);
-  const effectiveProvenance =
-    provenanceParts.length > 0
-      ? provenanceParts.join(' • ')
-      : (fossil.provenanceDate || sheet?.provenanceDate || fossil.provenanceName || '').trim() ||
-        'Gisement & Collection Spécialisée';
+  const effectiveProvenance = getEffectiveProvenance(fossil, sheet);
+  const effectiveDiscoveryDate = getEffectiveDiscoveryDate(fossil, sheet);
   const effectivePeriod =
     (fossil.periodeDatation || sheet?.periodeDatation || '').trim() ||
     (fossil.lifespanPeriodStart
@@ -239,10 +236,13 @@ function SingleFossilPrintPage({
           {/* Gisement & Découverte (3 cols) */}
           <div className="col-span-3 bg-white border border-slate-200 p-1 rounded shadow-xs">
             <span className="block text-[6.5px] uppercase font-bold tracking-wider text-slate-500">
-              Gisement & Découverte
+              Provenance / Découverte
             </span>
-            <span className="font-semibold text-slate-900 text-[8px] block truncate" title={effectiveProvenance}>
+            <span className="font-semibold text-slate-900 text-[8px] block truncate" title={`${effectiveProvenance} — ${effectiveDiscoveryDate}`}>
               {effectiveProvenance}
+            </span>
+            <span className="text-[7px] text-slate-600 block truncate">
+              {effectiveDiscoveryDate}
             </span>
           </div>
 

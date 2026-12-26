@@ -39,6 +39,7 @@ import { usePWAInstall } from '../utils/pwa';
 import FossilPrintTemplate from './lib/FossilPrintTemplate';
 import FossilLabelsPrintManager from './FossilLabelsPrintManager';
 import { sortFossilsChronologically, parseFossilReference } from '../utils/chronology';
+import { getRawProvenanceLocation, getRawDiscoveryDate } from '../utils/provenanceUtils';
 import {
   getGitHubConfig,
   saveGitHubConfig,
@@ -180,6 +181,7 @@ export default function AdminPageView({
       certificatImage: { url: '', scale: 1, posX: 0, posY: 0 },
       provenanceName: '',
       provenanceDate: '',
+      dateDecouverte: '',
       periodeDatation: '',
       dateLieuAchat: '',
       prixAchat: '',
@@ -210,7 +212,8 @@ export default function AdminPageView({
       id: cleanFossil.id,
       fossilName: cleanFossil.title,
       fossilImage: cleanFossil.leFossileImage?.url ? cleanFossil.leFossileImage : (cleanFossil.thumbnailImage?.url ? cleanFossil.thumbnailImage : cleanFossil.image),
-      provenanceDate: cleanFossil.provenanceDate || "",
+      provenanceDate: getRawProvenanceLocation(cleanFossil),
+      dateDecouverte: getRawDiscoveryDate(cleanFossil),
       periodeDatation: cleanFossil.periodeDatation || "",
       dateLieuAchat: cleanFossil.dateLieuAchat || "",
       prixAchat: cleanFossil.prixAchat || "",
@@ -262,7 +265,8 @@ export default function AdminPageView({
       id: duplicated.id,
       fossilName: duplicated.title,
       fossilImage: duplicated.leFossileImage || duplicated.thumbnailImage || duplicated.image,
-      provenanceDate: duplicated.provenanceDate || "",
+      provenanceDate: getRawProvenanceLocation(duplicated),
+      dateDecouverte: getRawDiscoveryDate(duplicated),
       periodeDatation: duplicated.periodeDatation || "",
       dateLieuAchat: duplicated.dateLieuAchat || "",
       prixAchat: duplicated.prixAchat || "",

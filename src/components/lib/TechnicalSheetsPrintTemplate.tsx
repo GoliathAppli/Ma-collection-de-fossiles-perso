@@ -2,6 +2,12 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { TechnicalSheetRow, Fossil, ImageSettings } from '../../types';
 import { resolveImageUrl } from '../../utils/imageUrl';
+import {
+  getEffectiveProvenance,
+  getEffectiveDiscoveryDate,
+  isUnknownProvenance,
+  isUnknownDiscoveryDate,
+} from '../../utils/provenanceUtils';
 
 export interface TechnicalSheetsPrintOptions {
   orientation: 'landscape' | 'portrait';
@@ -293,19 +299,20 @@ export default function TechnicalSheetsPrintTemplate({
           <thead>
             <tr>
               <th style={{ width: '4%' }} className="text-center">N°</th>
-              <th style={{ width: showFossilImages ? '23%' : '20%' }}>Spécimen & Visuel</th>
-              <th style={{ width: '20%' }}>Provenance & Découverte</th>
-              <th style={{ width: '18%' }}>Période & Datation</th>
-              <th style={{ width: '18%' }}>Acquisition (Date & Lieu)</th>
-              {showPrices && <th style={{ width: '9%' }} className="text-right">Prix Achat</th>}
-              {showCertificates && <th style={{ width: '12%' }} className="text-center">Certificat</th>}
+              <th style={{ width: showFossilImages ? '20%' : '18%' }}>Spécimen & Visuel</th>
+              <th style={{ width: '16%' }}>Provenance</th>
+              <th style={{ width: '12%' }}>Date de découverte</th>
+              <th style={{ width: '14%' }}>Période & Datation</th>
+              <th style={{ width: '15%' }}>Acquisition (Date & Lieu)</th>
+              {showPrices && <th style={{ width: '8%' }} className="text-right">Prix Achat</th>}
+              {showCertificates && <th style={{ width: '11%' }} className="text-center">Certificat</th>}
             </tr>
           </thead>
           <tbody>
             {sheets.length === 0 ? (
               <tr>
                 <td
-                  colSpan={5 + (showPrices ? 1 : 0) + (showCertificates ? 1 : 0)}
+                  colSpan={6 + (showPrices ? 1 : 0) + (showCertificates ? 1 : 0)}
                   className="text-center py-8 text-slate-500 italic"
                 >
                   Aucune fiche technique répertoriée.
@@ -355,15 +362,34 @@ export default function TechnicalSheetsPrintTemplate({
                       </div>
                     </td>
 
-                    {/* 3. PROVENANCE */}
+                    {/* 3. PROVENANCE (LIEU) */}
                     <td>
-                      <div className="text-slate-800 text-[11px] leading-tight">
-                        {row.provenanceDate ? (
-                          <span className="whitespace-pre-line">{row.provenanceDate}</span>
-                        ) : (
-                          <span className="text-slate-400 italic text-[10px]">Non renseignée</span>
-                        )}
-                      </div>
+                      {(() => {
+                        const effProv = getEffectiveProvenance(matchedFossil, row, true);
+                        const isUnknown = isUnknownProvenance(effProv);
+                        return (
+                          <div className="text-[11px] leading-tight">
+                            <span className={isUnknown ? 'text-slate-400 italic text-[10px]' : 'text-slate-800'}>
+                              {effProv}
+                            </span>
+                          </div>
+                        );
+                      })()}
+                    </td>
+
+                    {/* 3b. DATE DE DÉCOUVERTE */}
+                    <td>
+                      {(() => {
+                        const effDate = getEffectiveDiscoveryDate(matchedFossil, row, true);
+                        const isUnknown = isUnknownDiscoveryDate(effDate);
+                        return (
+                          <div className="text-[11px] leading-tight">
+                            <span className={isUnknown ? 'text-slate-400 italic text-[10px]' : 'text-slate-800'}>
+                              {effDate}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </td>
 
                     {/* 4. PERIODE (DATATION) */}

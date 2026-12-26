@@ -15,6 +15,18 @@ import BurntPaperPhoto from './BurntPaperPhoto';
 import FossilSectionDivider from './FossilSectionDivider';
 import { formatPeriodYears, formatPeriodDescription } from './geologicPeriods';
 import {
+  getGeographicProvenance,
+  getRawProvenanceLocation,
+  getEffectiveProvenance,
+  getRawDiscoveryDate,
+  getEffectiveDiscoveryDate,
+  isUnknownProvenance,
+  isUnknownDiscoveryDate,
+  isExplicitlyUnknownProvenance,
+  UNKNOWN_PROVENANCE_LABEL,
+  UNKNOWN_DISCOVERY_DATE_LABEL,
+} from '../utils/provenanceUtils';
+import {
   Printer,
   Sparkles,
   Compass,
@@ -73,7 +85,8 @@ export default function FossilDetailSheet({
   // Traceability editing state for Administrator
   const [isEditingTraceability, setIsEditingTraceability] = useState(false);
   const [traceData, setTraceData] = useState({
-    provenanceDate: fossil.provenanceDate || '',
+    provenanceDate: getRawProvenanceLocation(fossil),
+    dateDecouverte: getRawDiscoveryDate(fossil),
     periodeDatation: fossil.periodeDatation || '',
     dateLieuAchat: fossil.dateLieuAchat || '',
     prixAchat: fossil.prixAchat || '',
@@ -90,7 +103,8 @@ export default function FossilDetailSheet({
 
   useEffect(() => {
     setTraceData({
-      provenanceDate: fossil.provenanceDate || '',
+      provenanceDate: getRawProvenanceLocation(fossil),
+      dateDecouverte: getRawDiscoveryDate(fossil),
       periodeDatation: fossil.periodeDatation || '',
       dateLieuAchat: fossil.dateLieuAchat || '',
       prixAchat: fossil.prixAchat || '',
@@ -99,7 +113,7 @@ export default function FossilDetailSheet({
     setIsEditingTraceability(false);
     setShowCertAdjuster(false);
     setSaveSuccessMsg(null);
-  }, [fossil.id, fossil.provenanceDate, fossil.periodeDatation, fossil.dateLieuAchat, fossil.prixAchat, fossil.certificatImage?.url]);
+  }, [fossil.id, fossil.provenanceDate, fossil.dateDecouverte, fossil.provenanceFormation, fossil.provenanceVille, fossil.provenancePays, fossil.provenanceName, fossil.periodeDatation, fossil.dateLieuAchat, fossil.prixAchat, fossil.certificatImage?.url]);
 
   const handleSaveTrace = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -107,7 +121,8 @@ export default function FossilDetailSheet({
     setIsSavingTrace(true);
     const updated: Fossil = {
       ...fossil,
-      provenanceDate: traceData.provenanceDate,
+      provenanceDate: traceData.provenanceDate.trim(),
+      dateDecouverte: traceData.dateDecouverte.trim(),
       periodeDatation: traceData.periodeDatation,
       dateLieuAchat: traceData.dateLieuAchat,
       prixAchat: traceData.prixAchat,
@@ -198,6 +213,7 @@ export default function FossilDetailSheet({
             prixAchat: traceData.prixAchat || fossil.prixAchat,
             dateLieuAchat: traceData.dateLieuAchat || fossil.dateLieuAchat,
             provenanceDate: traceData.provenanceDate || fossil.provenanceDate,
+            dateDecouverte: traceData.dateDecouverte || fossil.dateDecouverte,
             periodeDatation: traceData.periodeDatation || fossil.periodeDatation,
             certificatImage: traceData.certificatImage?.url ? traceData.certificatImage : fossil.certificatImage,
           }}
@@ -820,17 +836,59 @@ export default function FossilDetailSheet({
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Provenance & Découverte */}
+                {/* Lieu de provenance (par défaut = provenance géographique ou case Provenance inconnue) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label className="text-[11px] font-mono uppercase text-slate-400 flex items-center gap-1">
+                      <Compass className="w-3.5 h-3.5 text-slate-400" />
+                      Provenance (Lieu)
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-amber-300 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={isExplicitlyUnknownProvenance(traceData.provenanceDate)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setTraceData({ ...traceData, provenanceDate: UNKNOWN_PROVENANCE_LABEL });
+                          } else {
+                            setTraceData({ ...traceData, provenanceDate: getGeographicProvenance(fossil) });
+                          }
+                        }}
+                        className="accent-amber-500 rounded cursor-pointer"
+                      />
+                      <span>{UNKNOWN_PROVENANCE_LABEL}</span>
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    disabled={isExplicitlyUnknownProvenance(traceData.provenanceDate)}
+                    value={isExplicitlyUnknownProvenance(traceData.provenanceDate) ? UNKNOWN_PROVENANCE_LABEL : traceData.provenanceDate}
+                    onChange={(e) => setTraceData({ ...traceData, provenanceDate: e.target.value })}
+                    placeholder={getGeographicProvenance(fossil) || UNKNOWN_PROVENANCE_LABEL}
+                    className="w-full bg-slate-950 border border-slate-750 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-yellow-500 font-sans disabled:opacity-60 disabled:italic disabled:text-slate-400 disabled:cursor-not-allowed"
+                  />
+                  {!isExplicitlyUnknownProvenance(traceData.provenanceDate) && (
+                    <button
+                      type="button"
+                      onClick={() => setTraceData({ ...traceData, provenanceDate: getGeographicProvenance(fossil) })}
+                      className="text-[10px] font-mono text-yellow-500/80 hover:text-yellow-400 underline underline-offset-2 cursor-pointer"
+                    >
+                      Reprendre la provenance géo.
+                    </button>
+                  )}
+                </div>
+
+                {/* Date de découverte séparée */}
                 <div className="space-y-1">
                   <label className="text-[11px] font-mono uppercase text-slate-400 flex items-center gap-1">
-                    <Compass className="w-3.5 h-3.5 text-slate-400" />
-                    Découverte & Provenance
+                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    Date de découverte
                   </label>
-                  <textarea
-                    rows={2}
-                    value={traceData.provenanceDate}
-                    onChange={(e) => setTraceData({ ...traceData, provenanceDate: e.target.value })}
-                    placeholder="Ex: Alnif, Maroc - Mars 2018"
+                  <input
+                    type="text"
+                    value={traceData.dateDecouverte}
+                    onChange={(e) => setTraceData({ ...traceData, dateDecouverte: e.target.value })}
+                    placeholder={UNKNOWN_DISCOVERY_DATE_LABEL}
                     className="w-full bg-slate-950 border border-slate-750 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-yellow-500 font-sans"
                   />
                 </div>
@@ -988,21 +1046,35 @@ export default function FossilDetailSheet({
           ) : (
             /* READ-ONLY DISPLAY FOR ADMIN */
             <div>
-              {fossil.provenanceDate || fossil.periodeDatation || fossil.dateLieuAchat || fossil.prixAchat || fossil.certificatImage?.url ? (
+              {(() => {
+                const effProv = getEffectiveProvenance(fossil);
+                const effDate = getEffectiveDiscoveryDate(fossil);
+                const isProvUnknown = isUnknownProvenance(effProv);
+                const isDateUnknown = isUnknownDiscoveryDate(effDate);
+                return (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
                   <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Provenance date */}
-                    {fossil.provenanceDate && (
-                      <div className="bg-slate-950/40 border border-slate-900 p-4 rounded-xl space-y-1">
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-mono uppercase">
-                          <Compass className="w-3.5 h-3.5 text-slate-500" />
-                          <span>Découverte & Provenance</span>
-                        </div>
-                        <p className="text-xs text-slate-200 whitespace-pre-line font-sans leading-relaxed">
-                          {fossil.provenanceDate}
-                        </p>
+                    {/* Lieu de provenance (par défaut = provenance géographique ou "Provenance inconnue") */}
+                    <div className="bg-slate-950/40 border border-slate-900 p-4 rounded-xl space-y-1">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-500 font-mono uppercase">
+                        <Compass className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Provenance (Lieu)</span>
                       </div>
-                    )}
+                      <p className={`text-xs font-sans leading-relaxed ${isProvUnknown ? 'text-slate-400 italic' : 'text-slate-200'}`}>
+                        {effProv}
+                      </p>
+                    </div>
+
+                    {/* Date de découverte séparée (par défaut = "Date de découverte inconnue") */}
+                    <div className="bg-slate-950/40 border border-slate-900 p-4 rounded-xl space-y-1">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-500 font-mono uppercase">
+                        <Clock className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Date de découverte</span>
+                      </div>
+                      <p className={`text-xs font-sans leading-relaxed ${isDateUnknown ? 'text-slate-400 italic' : 'text-slate-200'}`}>
+                        {effDate}
+                      </p>
+                    </div>
 
                     {/* Datation */}
                     {fossil.periodeDatation ? (
@@ -1099,22 +1171,8 @@ export default function FossilDetailSheet({
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="bg-slate-950/30 border border-dashed border-slate-800 p-6 rounded-xl text-center space-y-3">
-                  <p className="text-xs text-slate-400">
-                    Aucune information de traçabilité n'est encore renseignée pour ce spécimen. Cette rubrique est protégée et n'est pas visible pour les visiteurs.
-                  </p>
-                  <button
-                    onClick={() => {
-                      playDinoSound();
-                      setIsEditingTraceability(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 bg-yellow-600 hover:bg-yellow-500 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs uppercase tracking-wider transition cursor-pointer"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" /> Remplir la fiche de traçabilité
-                  </button>
-                </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </div>

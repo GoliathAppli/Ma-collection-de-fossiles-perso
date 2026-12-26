@@ -9,6 +9,14 @@ import FossilPrintTemplate from './lib/FossilPrintTemplate';
 import { DietSelector } from './DietIcons';
 import { formatPeriodYears, formatPeriodDescription } from './geologicPeriods';
 import { MR_DNA_SRC } from '../utils/mrDnaAsset';
+import {
+  getGeographicProvenance,
+  getRawProvenanceLocation,
+  getRawDiscoveryDate,
+  isExplicitlyUnknownProvenance,
+  UNKNOWN_PROVENANCE_LABEL,
+  UNKNOWN_DISCOVERY_DATE_LABEL,
+} from '../utils/provenanceUtils';
 
 interface FossilDetailFormProps {
   fossil: Fossil;
@@ -40,7 +48,8 @@ export default function FossilDetailForm({ fossil, onSave, onDelete, onCancel }:
     provenanceVille: fossil.provenanceVille || '',
     provenancePays: fossil.provenancePays || '',
     provenanceFormation: fossil.provenanceFormation || '',
-    provenanceDate: fossil.provenanceDate || '',
+    provenanceDate: getRawProvenanceLocation(fossil),
+    dateDecouverte: getRawDiscoveryDate(fossil),
     periodeDatation: fossil.periodeDatation || '',
     dateLieuAchat: fossil.dateLieuAchat || '',
     prixAchat: fossil.prixAchat || '',
@@ -463,9 +472,16 @@ export default function FossilDetailForm({ fossil, onSave, onDelete, onCancel }:
                   onChange={(e) => {
                     const val = e.target.value;
                     setEdited(prev => {
+                      const prevGeo = getGeographicProvenance(prev);
                       const updated = { ...prev, provenanceVille: val };
                       const combined = [updated.provenanceFormation, val, updated.provenancePays].filter(Boolean).join(' - ');
-                      return { ...updated, provenanceName: combined || updated.provenanceName };
+                      const newGeo = getGeographicProvenance({ ...updated, provenanceName: combined || updated.provenanceName });
+                      const shouldSyncProv = !prev.provenanceDate?.trim() || prev.provenanceDate.trim() === prevGeo;
+                      return {
+                        ...updated,
+                        provenanceName: combined || updated.provenanceName,
+                        provenanceDate: shouldSyncProv ? newGeo : prev.provenanceDate,
+                      };
                     });
                   }}
                 />
@@ -483,9 +499,16 @@ export default function FossilDetailForm({ fossil, onSave, onDelete, onCancel }:
                   onChange={(e) => {
                     const val = e.target.value;
                     setEdited(prev => {
+                      const prevGeo = getGeographicProvenance(prev);
                       const updated = { ...prev, provenancePays: val };
                       const combined = [updated.provenanceFormation, updated.provenanceVille, val].filter(Boolean).join(' - ');
-                      return { ...updated, provenanceName: combined || updated.provenanceName };
+                      const newGeo = getGeographicProvenance({ ...updated, provenanceName: combined || updated.provenanceName });
+                      const shouldSyncProv = !prev.provenanceDate?.trim() || prev.provenanceDate.trim() === prevGeo;
+                      return {
+                        ...updated,
+                        provenanceName: combined || updated.provenanceName,
+                        provenanceDate: shouldSyncProv ? newGeo : prev.provenanceDate,
+                      };
                     });
                   }}
                 />
@@ -503,9 +526,16 @@ export default function FossilDetailForm({ fossil, onSave, onDelete, onCancel }:
                   onChange={(e) => {
                     const val = e.target.value;
                     setEdited(prev => {
+                      const prevGeo = getGeographicProvenance(prev);
                       const updated = { ...prev, provenanceFormation: val };
                       const combined = [val, updated.provenanceVille, updated.provenancePays].filter(Boolean).join(' - ');
-                      return { ...updated, provenanceName: combined || updated.provenanceName };
+                      const newGeo = getGeographicProvenance({ ...updated, provenanceName: combined || updated.provenanceName });
+                      const shouldSyncProv = !prev.provenanceDate?.trim() || prev.provenanceDate.trim() === prevGeo;
+                      return {
+                        ...updated,
+                        provenanceName: combined || updated.provenanceName,
+                        provenanceDate: shouldSyncProv ? newGeo : prev.provenanceDate,
+                      };
                     });
                   }}
                 />
@@ -551,15 +581,62 @@ export default function FossilDetailForm({ fossil, onSave, onDelete, onCancel }:
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-3">
-            <div className="space-y-1">
-              <label className="block text-xs text-slate-400 font-medium">Provenance & Date de Découverte</label>
-              <textarea
-                rows={2}
-                className="w-full bg-slate-900 border border-slate-700 text-slate-100 p-2.5 text-xs rounded focus:outline-none focus:border-yellow-600/50"
-                placeholder="Ex: Alnif, Maroc - Mars 2018"
-                value={edited.provenanceDate}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="block text-xs text-slate-400 font-medium">Lieu de provenance</label>
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-amber-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isExplicitlyUnknownProvenance(edited.provenanceDate)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        handleFieldChange('provenanceDate', UNKNOWN_PROVENANCE_LABEL);
+                      } else {
+                        handleFieldChange('provenanceDate', getGeographicProvenance(edited));
+                      }
+                    }}
+                    className="accent-amber-500 rounded cursor-pointer"
+                  />
+                  <span>{UNKNOWN_PROVENANCE_LABEL}</span>
+                </label>
+              </div>
+              <input
+                type="text"
+                disabled={isExplicitlyUnknownProvenance(edited.provenanceDate)}
+                className="w-full bg-slate-900 border border-slate-700 text-slate-100 p-2.5 text-xs rounded focus:outline-none focus:border-yellow-600/50 disabled:opacity-60 disabled:italic disabled:text-slate-400 disabled:cursor-not-allowed"
+                placeholder={getGeographicProvenance(edited) || UNKNOWN_PROVENANCE_LABEL}
+                value={isExplicitlyUnknownProvenance(edited.provenanceDate) ? UNKNOWN_PROVENANCE_LABEL : (edited.provenanceDate || '')}
                 onChange={(e) => handleFieldChange('provenanceDate', e.target.value)}
               />
+              {!isExplicitlyUnknownProvenance(edited.provenanceDate) && (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] text-slate-500 font-sans italic">
+                    Par défaut identique à la provenance géographique.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleFieldChange('provenanceDate', getGeographicProvenance(edited))}
+                    className="text-[10px] font-mono text-yellow-500/80 hover:text-yellow-400 underline underline-offset-2 cursor-pointer shrink-0"
+                    title="Reprendre la provenance géographique renseignée ci-dessus"
+                  >
+                    Reprendre la géo.
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-xs text-slate-400 font-medium">Date de découverte</label>
+              <input
+                type="text"
+                className="w-full bg-slate-900 border border-slate-700 text-slate-100 p-2.5 text-xs rounded focus:outline-none focus:border-yellow-600/50"
+                placeholder={UNKNOWN_DISCOVERY_DATE_LABEL}
+                value={edited.dateDecouverte || ''}
+                onChange={(e) => handleFieldChange('dateDecouverte', e.target.value)}
+              />
+              <p className="text-[10px] text-slate-500 font-sans italic">
+                Si non renseignée, affichera « {UNKNOWN_DISCOVERY_DATE_LABEL} ».
+              </p>
             </div>
 
             <div className="space-y-1">
