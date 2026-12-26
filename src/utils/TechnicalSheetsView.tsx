@@ -30,7 +30,6 @@ import {
   getEffectiveDiscoveryDate,
   isUnknownProvenance,
   isUnknownDiscoveryDate,
-  isExplicitlyUnknownProvenance,
   UNKNOWN_PROVENANCE_LABEL,
   UNKNOWN_DISCOVERY_DATE_LABEL,
 } from './provenanceUtils';
@@ -163,35 +162,17 @@ function TechnicalSheetRowComponent({
         </div>
       </td>
 
-      {/* PROVENANCE (LIEU - PAR DÉFAUT PROVENANCE GÉOGRAPHIQUE OU CASE PROVENANCE INCONNUE) */}
+      {/* PROVENANCE (LIEU - PAR DÉFAUT PROVENANCE GÉOGRAPHIQUE) */}
       <td className="p-3.5 font-sans">
         {isEditing ? (
-          <div className="space-y-1.5">
-            <input
-              type="text"
-              disabled={isExplicitlyUnknownProvenance(provenanceDate)}
-              className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-300 disabled:opacity-60 disabled:italic disabled:text-slate-400 disabled:cursor-not-allowed"
-              placeholder={getGeographicProvenance(matchedFossil) || UNKNOWN_PROVENANCE_LABEL}
-              value={isExplicitlyUnknownProvenance(provenanceDate) ? UNKNOWN_PROVENANCE_LABEL : provenanceDate}
-              onChange={(e) => setProvenanceDate(e.target.value)}
-              onBlur={() => handleCommit('provenanceDate', provenanceDate)}
-            />
-            <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-amber-300 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={isExplicitlyUnknownProvenance(provenanceDate)}
-                onChange={(e) => {
-                  const nextVal = e.target.checked
-                    ? UNKNOWN_PROVENANCE_LABEL
-                    : getGeographicProvenance(matchedFossil);
-                  setProvenanceDate(nextVal);
-                  handleCommit('provenanceDate', nextVal);
-                }}
-                className="accent-amber-500 rounded cursor-pointer"
-              />
-              <span>{UNKNOWN_PROVENANCE_LABEL}</span>
-            </label>
-          </div>
+          <input
+            type="text"
+            className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-300"
+            placeholder={getGeographicProvenance(matchedFossil) || UNKNOWN_PROVENANCE_LABEL}
+            value={provenanceDate}
+            onChange={(e) => setProvenanceDate(e.target.value)}
+            onBlur={() => handleCommit('provenanceDate', provenanceDate)}
+          />
         ) : (() => {
           const effProv = getEffectiveProvenance(matchedFossil, row, true);
           const isUnknown = isUnknownProvenance(effProv);

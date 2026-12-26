@@ -13,7 +13,6 @@ import {
   getGeographicProvenance,
   getRawProvenanceLocation,
   getRawDiscoveryDate,
-  isExplicitlyUnknownProvenance,
   UNKNOWN_PROVENANCE_LABEL,
   UNKNOWN_DISCOVERY_DATE_LABEL,
 } from '../utils/provenanceUtils';
@@ -581,48 +580,28 @@ export default function FossilDetailForm({ fossil, onSave, onDelete, onCancel }:
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <label className="block text-xs text-slate-400 font-medium">Lieu de provenance</label>
-                <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-amber-300 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={isExplicitlyUnknownProvenance(edited.provenanceDate)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        handleFieldChange('provenanceDate', UNKNOWN_PROVENANCE_LABEL);
-                      } else {
-                        handleFieldChange('provenanceDate', getGeographicProvenance(edited));
-                      }
-                    }}
-                    className="accent-amber-500 rounded cursor-pointer"
-                  />
-                  <span>{UNKNOWN_PROVENANCE_LABEL}</span>
-                </label>
-              </div>
+            <div className="space-y-1">
+              <label className="block text-xs text-slate-400 font-medium">Lieu de provenance</label>
               <input
                 type="text"
-                disabled={isExplicitlyUnknownProvenance(edited.provenanceDate)}
-                className="w-full bg-slate-900 border border-slate-700 text-slate-100 p-2.5 text-xs rounded focus:outline-none focus:border-yellow-600/50 disabled:opacity-60 disabled:italic disabled:text-slate-400 disabled:cursor-not-allowed"
+                className="w-full bg-slate-900 border border-slate-700 text-slate-100 p-2.5 text-xs rounded focus:outline-none focus:border-yellow-600/50"
                 placeholder={getGeographicProvenance(edited) || UNKNOWN_PROVENANCE_LABEL}
-                value={isExplicitlyUnknownProvenance(edited.provenanceDate) ? UNKNOWN_PROVENANCE_LABEL : (edited.provenanceDate || '')}
+                value={edited.provenanceDate || ''}
                 onChange={(e) => handleFieldChange('provenanceDate', e.target.value)}
               />
-              {!isExplicitlyUnknownProvenance(edited.provenanceDate) && (
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] text-slate-500 font-sans italic">
-                    Par défaut identique à la provenance géographique.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => handleFieldChange('provenanceDate', getGeographicProvenance(edited))}
-                    className="text-[10px] font-mono text-yellow-500/80 hover:text-yellow-400 underline underline-offset-2 cursor-pointer shrink-0"
-                    title="Reprendre la provenance géographique renseignée ci-dessus"
-                  >
-                    Reprendre la géo.
-                  </button>
-                </div>
-              )}
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] text-slate-500 font-sans italic">
+                  Par défaut identique à la provenance géographique (sinon « {UNKNOWN_PROVENANCE_LABEL} »).
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleFieldChange('provenanceDate', getGeographicProvenance(edited))}
+                  className="text-[10px] font-mono text-yellow-500/80 hover:text-yellow-400 underline underline-offset-2 cursor-pointer shrink-0"
+                  title="Reprendre la provenance géographique renseignée ci-dessus"
+                >
+                  Reprendre la géo.
+                </button>
+              </div>
             </div>
 
             <div className="space-y-1">

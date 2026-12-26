@@ -12,8 +12,6 @@ import {
   getRawProvenanceLocation,
   getRawDiscoveryDate,
   cleanLegacyProvenanceValue,
-  isExplicitlyUnknownProvenance,
-  UNKNOWN_PROVENANCE_LABEL,
 } from "../utils/provenanceUtils";
 import AdminPanel from "./AdminPanel";
 import AdminPageView from "./AdminPageView";
@@ -346,9 +344,7 @@ export default function App() {
         const f = fossils[fossilIndex];
         if (!f) continue;
 
-        const cleanSheetProv = isExplicitlyUnknownProvenance(s.provenanceDate)
-          ? UNKNOWN_PROVENANCE_LABEL
-          : cleanLegacyProvenanceValue(s.provenanceDate);
+        const cleanSheetProv = cleanLegacyProvenanceValue(s.provenanceDate);
         const cleanSheetDate = getRawDiscoveryDate(f, s, true);
 
         if (

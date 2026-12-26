@@ -22,7 +22,6 @@ import {
   getEffectiveDiscoveryDate,
   isUnknownProvenance,
   isUnknownDiscoveryDate,
-  isExplicitlyUnknownProvenance,
   UNKNOWN_PROVENANCE_LABEL,
   UNKNOWN_DISCOVERY_DATE_LABEL,
 } from '../utils/provenanceUtils';
@@ -836,46 +835,26 @@ export default function FossilDetailSheet({
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Lieu de provenance (par défaut = provenance géographique ou case Provenance inconnue) */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <label className="text-[11px] font-mono uppercase text-slate-400 flex items-center gap-1">
-                      <Compass className="w-3.5 h-3.5 text-slate-400" />
-                      Provenance (Lieu)
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-amber-300 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={isExplicitlyUnknownProvenance(traceData.provenanceDate)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setTraceData({ ...traceData, provenanceDate: UNKNOWN_PROVENANCE_LABEL });
-                          } else {
-                            setTraceData({ ...traceData, provenanceDate: getGeographicProvenance(fossil) });
-                          }
-                        }}
-                        className="accent-amber-500 rounded cursor-pointer"
-                      />
-                      <span>{UNKNOWN_PROVENANCE_LABEL}</span>
-                    </label>
-                  </div>
+                {/* Lieu de provenance (par défaut = provenance géographique ou Provenance inconnue) */}
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-slate-400 flex items-center gap-1">
+                    <Compass className="w-3.5 h-3.5 text-slate-400" />
+                    Provenance (Lieu)
+                  </label>
                   <input
                     type="text"
-                    disabled={isExplicitlyUnknownProvenance(traceData.provenanceDate)}
-                    value={isExplicitlyUnknownProvenance(traceData.provenanceDate) ? UNKNOWN_PROVENANCE_LABEL : traceData.provenanceDate}
+                    value={traceData.provenanceDate}
                     onChange={(e) => setTraceData({ ...traceData, provenanceDate: e.target.value })}
                     placeholder={getGeographicProvenance(fossil) || UNKNOWN_PROVENANCE_LABEL}
-                    className="w-full bg-slate-950 border border-slate-750 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-yellow-500 font-sans disabled:opacity-60 disabled:italic disabled:text-slate-400 disabled:cursor-not-allowed"
+                    className="w-full bg-slate-950 border border-slate-750 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-yellow-500 font-sans"
                   />
-                  {!isExplicitlyUnknownProvenance(traceData.provenanceDate) && (
-                    <button
-                      type="button"
-                      onClick={() => setTraceData({ ...traceData, provenanceDate: getGeographicProvenance(fossil) })}
-                      className="text-[10px] font-mono text-yellow-500/80 hover:text-yellow-400 underline underline-offset-2 cursor-pointer"
-                    >
-                      Reprendre la provenance géo.
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setTraceData({ ...traceData, provenanceDate: getGeographicProvenance(fossil) })}
+                    className="text-[10px] font-mono text-yellow-500/80 hover:text-yellow-400 underline underline-offset-2 cursor-pointer"
+                  >
+                    Reprendre la provenance géo.
+                  </button>
                 </div>
 
                 {/* Date de découverte séparée */}

@@ -102,17 +102,8 @@ export function extractDiscoveryDateFromLegacy(value?: string | null): string {
 }
 
 /**
- * Checks whether a provenance string was explicitly marked as "Provenance inconnue"
- * (e.g. via the "Provenance inconnue" checkbox).
- */
-export function isExplicitlyUnknownProvenance(value?: string | null): boolean {
-  if (!value) return false;
-  return value.trim().toLowerCase() === UNKNOWN_PROVENANCE_LABEL.toLowerCase();
-}
-
-/**
  * Returns the raw editable provenance location (without converting empty to "Provenance inconnue").
- * Preserves explicit "Provenance inconnue" if set via checkbox; otherwise defaults to geographic provenance.
+ * Defaults to geographic provenance when empty or legacy.
  */
 export function getRawProvenanceLocation(
   fossil?: Partial<Fossil> | null,
@@ -120,9 +111,6 @@ export function getRawProvenanceLocation(
   preferSheet = false
 ): string {
   const geo = getGeographicProvenance(fossil);
-  const sheetExplicitUnknown = isExplicitlyUnknownProvenance(sheet?.provenanceDate);
-  const fossilExplicitUnknown = isExplicitlyUnknownProvenance(fossil?.provenanceDate);
-
   const sheetVal = cleanLegacyProvenanceValue(sheet?.provenanceDate);
   const fossilVal = cleanLegacyProvenanceValue(fossil?.provenanceDate);
 
@@ -131,17 +119,13 @@ export function getRawProvenanceLocation(
   const fossilIsLegacy = Boolean(fossil?.provenanceDate && /\r?\n/.test(fossil.provenanceDate));
 
   if (preferSheet) {
-    if (sheetExplicitUnknown) return UNKNOWN_PROVENANCE_LABEL;
     if (sheetVal && !sheetIsLegacy) return sheetVal;
-    if (fossilExplicitUnknown) return UNKNOWN_PROVENANCE_LABEL;
     if (geo) return geo;
     if (fossilVal && !fossilIsLegacy) return fossilVal;
     return sheetVal || fossilVal || '';
   }
 
-  if (fossilExplicitUnknown) return UNKNOWN_PROVENANCE_LABEL;
   if (fossilVal && !fossilIsLegacy) return fossilVal;
-  if (sheetExplicitUnknown) return UNKNOWN_PROVENANCE_LABEL;
   if (geo) return geo;
   if (sheetVal && !sheetIsLegacy) return sheetVal;
   return fossilVal || sheetVal || '';
